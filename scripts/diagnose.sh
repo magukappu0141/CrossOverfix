@@ -53,7 +53,7 @@ report() {
             s="${u}AppData/Local/$GAME/Saved"
             if [ ! -d "$s" ] || [ -L "${u%/}" ]; then continue; fi
             echo "-- Engine.ini"
-            cat "$s/Config/Windows/Engine.ini" 2>/dev/null
+            if [ -f "$s/Config/Windows/Engine.ini" ]; then cat "$s/Config/Windows/Engine.ini"; else echo "(ファイルなし)"; fi
             c="$(find "$s/Crashes" -name 'CrashContext.runtime-xml' -exec ls -t {} + 2>/dev/null | head -1)"
             if [ -n "$c" ]; then
                 echo "-- 最後のクラッシュ $(date -r "$c" '+%m/%d %H:%M')"

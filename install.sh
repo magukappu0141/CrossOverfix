@@ -87,18 +87,20 @@ choose() { # <質問> <候補...>: 選ばれたものを CHOICE に入れる
 
 app_version() { /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$1/Contents/Info.plist" 2>/dev/null || true; }
 
-if [ -z "$APP" ]; then
-    FOUND=() OTHER=""
+# 設定は全部の CrossOver で共通なので、見つかったもの全部に同じ修正を当てる
+APPS=()
+if [ -n "$APP" ]; then
+    [ -d "$APP" ] || die "CrossOver.app が見つかりません: $APP"
+    APPS=("$APP")
+else
+    OTHER=""
     for a in "/Applications/CrossOver.app" "$HOME/Applications/CrossOver.app" "$HOME/Downloads/CrossOver.app"; do
         [ -d "$a" ] || continue
         v="$(app_version "$a")"
-        if [ "$v" = "$CX_VERSION" ]; then FOUND+=("$a"); else OTHER="$OTHER $a($v)"; fi
+        if [ "$v" = "$CX_VERSION" ]; then APPS+=("$a"); else OTHER="$OTHER $a($v)"; fi
     done
-    [ "${#FOUND[@]}" -gt 0 ] || die "CrossOver $CX_VERSION が見つかりません。${OTHER:+別の版ならありました:$OTHER}"
-    choose "CrossOver が複数あります。いつも使っている方を選んでください。" "${FOUND[@]}"
-    APP="$CHOICE"
+    [ "${#APPS[@]}" -gt 0 ] || die "CrossOver $CX_VERSION が見つかりません。${OTHER:+別の版ならありました:$OTHER}"
 fi
-[ -d "$APP" ] || die "CrossOver.app が見つかりません: $APP"
 
 if [ -z "$BOTTLE" ]; then
     FOUND=()
@@ -115,19 +117,25 @@ if pgrep -q wineserver || pgrep -xq CrossOver; then
     die "CrossOver（Steam やゲームも）を全部終了してから、もう一度実行してください。"
 fi
 
-say "CrossOver: $APP" "ボトル: $BOTTLE" ""
-DLL="$APP/Contents/SharedSupport/CrossOver/lib/wine/x86_64-windows/winegstreamer.dll"
+say "ボトル: $BOTTLE" ""
+DLL=Contents/SharedSupport/CrossOver/lib/wine/x86_64-windows/winegstreamer.dll
 BACKUP="$HOME_DIR/backup/winegstreamer.dll"
 STATE="$HOME_DIR/state/$BOTTLE.json"
 
 if [ "$MODE" = restore ]; then
     python3 "$SRC/scripts/settings.py" restore "$BOTTLES/$BOTTLE" "$STATE"
-    python3 "$SRC/scripts/patch_dll.py" crossover "$DLL" "$BACKUP" --restore
+    for a in "${APPS[@]}"; do
+        say "CrossOver: $a"
+        python3 "$SRC/scripts/patch_dll.py" crossover "$a/$DLL" "$BACKUP" --restore
+    done
     say "" "元に戻しました。"
     exit 0
 fi
 
 bash "$SRC/scripts/build_gst.sh" "$HOME_DIR/cache" "$HOME_DIR/gst"
-python3 "$SRC/scripts/patch_dll.py" crossover "$DLL" "$BACKUP"
+for a in "${APPS[@]}"; do
+    say "CrossOver: $a"
+    python3 "$SRC/scripts/patch_dll.py" crossover "$a/$DLL" "$BACKUP"
+done
 python3 "$SRC/scripts/settings.py" apply "$BOTTLES/$BOTTLE" "$STATE" --plugins "$HOME_DIR/gst/gstreamer-1.0"
 say "" "完了しました。CrossOver から Steam を開いて、ゲームを起動してください。"

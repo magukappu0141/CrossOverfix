@@ -82,14 +82,18 @@ class Settings(unittest.TestCase):
         self.assertEqual(conf.count("GST_PLUGIN_PATH"), 1)
         self.assertLess(conf.index("GST_PLUGIN_PATH"), conf.index("[Other]"))
         self.assertEqual(vdf.count('"LaunchOptions"\t\t"-dx11"'), 1)
+        self.assertEqual(vdf.count('"OverlayAppEnable"\t\t"0"'), 1)
         self.assertIn('"-other"', vdf)
+        self.assertIn('"DXMT_ENABLE_NVEXT" = "0"', conf)
+        self.assertTrue(ini.startswith(settings.METADATA + "\r\n"))
+        self.assertEqual(ini.count("METADATA"), 1)
         self.assertEqual(ini.count(settings.CVAR + "=1\r\n"), 2)
         self.assertFalse(os.path.exists(os.path.join(self.b, "drive_c/users/Public/AppData")))
         self.run_it("restore", self.b, self.state)
         after = self.files()
         self.assertEqual(after[:2], before[:2])
         self.assertNotIn(settings.CVAR, after[2])
-        self.assertTrue(after[2].startswith(before[2]))
+        self.assertIn(before[2], after[2])
 
     def test_keeps_other_launch_options(self):
         settings.write(self.vdf, VDF % '\t\t\t\t\t\t"LaunchOptions"\t\t"-windowed"\n')
@@ -98,6 +102,19 @@ class Settings(unittest.TestCase):
         self.assertIn('"-windowed -dx11"', self.files()[1])
         self.run_it("restore", self.b, self.state)
         self.assertEqual(self.files()[1], before)
+
+    def test_upgrade_from_first_version(self):
+        """初版で入れたあと、ゲームが Engine.ini を空にし、オーバーレイがオンの状態から直す。"""
+        settings.write(self.vdf, VDF % '\t\t\t\t\t\t"LaunchOptions"\t\t"-dx11"\n\t\t\t\t\t\t"OverlayAppEnable"\t\t"1"\n')
+        ident = "\t".join(("vdf", self.vdf, "", "LaunchOptions"))
+        settings.write(self.state, settings.json.dumps({ident: {"old": None, "new": "-dx11"}}))
+        os.remove(self.ini)
+        self.run_it("apply", self.b, self.state)
+        self.assertIn('"OverlayAppEnable"\t\t"0"', self.files()[1])
+        self.assertIn(settings.CVAR + "=1", self.files()[2])
+        self.run_it("restore", self.b, self.state)
+        self.assertIn('"OverlayAppEnable"\t\t"1"', self.files()[1])
+        self.assertNotIn("-dx11", self.files()[1])
 
     def test_restore_keeps_later_user_changes(self):
         self.run_it("apply", self.b, self.state)

@@ -16,6 +16,10 @@ import re
 APP_ID = "4150720"
 GAME = "PUKEY_GODDESS_SHOT_TRICK"
 CVAR = "Electra.Win.H264UseOldOutputPath"
+# この行が無いと、ゲームが起動時に Engine.ini の中身を消してしまう
+METADATA = ";METADATA=(Diff=true, UseCommands=true)"
+# 動作を確認した環境と同じ値
+BOTTLE_ENV = (("CX_GRAPHICS_BACKEND", "dxmt"), ("D3DM_ENABLE_METALFX", "0"), ("DXMT_ENABLE_NVEXT", "0"))
 
 
 def read(path):
@@ -149,14 +153,18 @@ def apply(bottle, state_path, plugins):
 
     conf = os.path.join(bottle, "cxbottle.conf")
     if os.path.isfile(conf):
-        ini(conf, "EnvironmentVariables", "CX_GRAPHICS_BACKEND", "dxmt", True)
-        flush()
+        for key, value in BOTTLE_ENV:
+            ini(conf, "EnvironmentVariables", key, value, True)
+            flush()
         if plugins:
             ini(conf, "EnvironmentVariables", "GST_PLUGIN_PATH", plugins, True)
             flush()
         print("○ ボトルの設定: 描画方式を DXMT に" + ("、動画デコーダーを追加" if plugins else ""))
 
     for path in engine_inis(bottle):
+        text = read(path) if os.path.isfile(path) else ""
+        if ";METADATA=" not in text:
+            write(path, METADATA + eol(text) + text)
         for section in ("SystemSettings", "ConsoleVariables"):
             ini(path, section, CVAR, "1", False)
             flush()
@@ -164,21 +172,24 @@ def apply(bottle, state_path, plugins):
 
     done = 0
     for path in steam_configs(bottle):
-        text = read(path)
-        result = set_vdf(text, "LaunchOptions", add_dx11)
-        if result is None:
-            continue
-        new, old = result
-        record("vdf", path, "", "LaunchOptions", old, add_dx11(old))
-        if new != text:
-            edits.append((path, new))
-        flush()
-        done += 1
+        # Steam オーバーレイは DXMT の描画に割り込むので、このゲームだけ切る
+        for key, change in (("LaunchOptions", add_dx11), ("OverlayAppEnable", lambda old: "0")):
+            text = read(path)
+            result = set_vdf(text, key, change)
+            if result is None:
+                break
+            new, old = result
+            record("vdf", path, "", key, old, change(old))
+            if new != text:
+                edits.append((path, new))
+            flush()
+        else:
+            done += 1
     if done:
-        print("○ Steam の起動オプション: -dx11")
+        print("○ Steam の設定: 起動オプション -dx11、このゲームのオーバーレイをオフ")
     else:
-        print("△ Steam の起動オプションは自動で入れられませんでした。ゲームを右クリック → プロパティ → "
-              "起動オプション に -dx11 と入れてください。")
+        print("△ Steam の設定は自動で変えられませんでした。ゲームを右クリック → プロパティ → 一般 で、"
+              "オーバーレイをオフにして、起動オプションに -dx11 と入れてください。")
 
 
 def restore(bottle, state_path):
