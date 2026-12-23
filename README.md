@@ -6,6 +6,8 @@ CrossOver 26.3 と M4 Pro の Mac で、OP とキャラの両方が表示され�
 
 非公式です。CodeWeavers、ゲームの開発元、Valve とは関係ありません。
 
+> **調査中**：実行後にゲームが起動しなくなったという報告があります。その場合は「元に戻す」を実行してください。
+
 ## 必要なもの
 
 - Apple Silicon の Mac
@@ -36,6 +38,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/magukappu0141/CrossOverf
 | `--restore` | 変更した部品と設定を元に戻す |
 | `--app PATH` | CrossOver.app の場所を指定する |
 | `--bottle NAME` | ボトル名を指定する |
+| `--diagnose` | 原因調べ用の情報を表示する（何も変更しない） |
 | `--free` | 【実験的】CrossOver を使わず、無料の Wine で環境を作る |
 
 ## 何をしているか

@@ -7,6 +7,7 @@
 #   --restore        全部元に戻す
 #   --app PATH       CrossOver.app の場所を指定
 #   --bottle NAME    ボトル名を指定
+#   --diagnose       原因調べ用の情報を表示する（何も変更しない）
 #   --free           【実験的】CrossOver を使わず、無料の Wine で環境を作る
 set -euo pipefail
 
@@ -25,6 +26,7 @@ while [ $# -gt 0 ]; do
         --) ;;
         --restore) MODE=restore ;;
         --free) MODE=free ;;
+        --diagnose) MODE=diagnose ;;
         --no-steam) FREE_ARG=--no-steam ;;
         --app) [ $# -ge 2 ] || die "--app の後に場所を書いてください。"; APP="${2%/}"; shift ;;
         --bottle) [ $# -ge 2 ] || die "--bottle の後に名前を書いてください。"; BOTTLE="$2"; shift ;;
@@ -51,6 +53,11 @@ else
     curl -fsSL --retry 3 -o "$HOME_DIR/src.tar.gz" "https://codeload.github.com/$REPO/tar.gz/refs/heads/main"
     tar xzf "$HOME_DIR/src.tar.gz" -C "$SRC" --strip-components 1
     rm -f "$HOME_DIR/src.tar.gz"
+fi
+
+if [ "$MODE" = diagnose ]; then
+    bash "$SRC/scripts/diagnose.sh" "$HOME_DIR"
+    exit 0
 fi
 
 if [ "$MODE" = free ]; then
