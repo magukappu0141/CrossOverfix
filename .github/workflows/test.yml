@@ -6,13 +6,13 @@ jobs:
   scripts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: shellcheck install.sh scripts/*.sh tests/*.sh
       - run: python3 tests/test_settings.py
   decoder:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: /usr/bin/python3 tests/test_settings.py
       - run: /bin/bash scripts/build_gst.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/gst"
       - name: compare with the known working parts
@@ -26,13 +26,13 @@ jobs:
   one-liner:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: /bin/bash tests/one_liner.sh
   free:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: softwareupdate --install-rosetta --agree-to-license || true
       - run: /bin/bash install.sh --free --no-steam
       - run: |

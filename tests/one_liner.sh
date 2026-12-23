@@ -15,9 +15,11 @@ cp "$B/cxbottle.conf" /tmp/before.conf
 URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY:-magukappu0141/CrossOverfix}/${GITHUB_SHA:-main}/install.sh"
 OUT="$(/bin/bash -c "$(curl -fsSL "$URL")" 2>&1)" && { echo "止まるはずが成功した"; exit 1; }
 echo "$OUT"
-echo "$OUT" | grep -q '動画デコーダーを用意しました'
-echo "$OUT" | grep -q '対応していない版です'
+echo "::notice title=one-liner::$(tail -8 <<<"$OUT" | tr '\r\n' '  ' | tail -c 700)"
+grep -q '動画デコーダーを用意しました' <<<"$OUT"
+grep -q '対応していない版です' <<<"$OUT"
 [ "$(cat "$D/winegstreamer.dll")" = fake ]
 cmp "$B/cxbottle.conf" /tmp/before.conf
-/bin/bash -c "$(curl -fsSL "$URL")" -- --app /nonexistent 2>&1 | grep -q 'CrossOver.app が見つかりません'
+OUT="$(/bin/bash -c "$(curl -fsSL "$URL")" -- --app /nonexistent 2>&1 || true)"
+grep -q 'CrossOver.app が見つかりません' <<<"$OUT"
 echo OK
