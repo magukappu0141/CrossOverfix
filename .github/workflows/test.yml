@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck install.sh scripts/*.sh
+      - run: shellcheck install.sh scripts/*.sh tests/*.sh
       - run: python3 tests/test_settings.py
   decoder:
     runs-on: macos-15
@@ -15,11 +15,19 @@ jobs:
       - uses: actions/checkout@v4
       - run: /usr/bin/python3 tests/test_settings.py
       - run: /bin/bash scripts/build_gst.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/gst"
-      - run: |
+      - name: compare with the known working parts
+        run: |
           cd "$RUNNER_TEMP/gst"
-          shasum -a 256 *.dylib gstreamer-1.0/*.dylib
           otool -L gstreamer-1.0/libgstlibav.dylib
+          R="$(shasum -a 256 -c "$GITHUB_WORKSPACE/tests/decoder.sha256" 2>&1 || true)"
+          echo "$R"
+          echo "::notice title=decoder::$(echo "$R" | tr '\n' ' ')"
           ! otool -L gstreamer-1.0/libgstlibav.dylib | grep -E '@rpath/lib(gst|glib|gobject)[^/]*-[12]\.0'
+  one-liner:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: /bin/bash tests/one_liner.sh
   free:
     runs-on: macos-15
     timeout-minutes: 30
