@@ -1,0 +1,33 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck install.sh scripts/*.sh
+      - run: python3 tests/test_settings.py
+  decoder:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: /usr/bin/python3 tests/test_settings.py
+      - run: /bin/bash scripts/build_gst.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/gst"
+      - run: |
+          cd "$RUNNER_TEMP/gst"
+          shasum -a 256 *.dylib gstreamer-1.0/*.dylib
+          otool -L gstreamer-1.0/libgstlibav.dylib
+          ! otool -L gstreamer-1.0/libgstlibav.dylib | grep -E '@rpath/lib(gst|glib|gobject)[^/]*-[12]\.0'
+  free:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: softwareupdate --install-rosetta --agree-to-license || true
+      - run: /bin/bash install.sh --free --no-steam
+      - run: |
+          cd ~/.pukey-crossover-fix/free
+          grep -A5 PUKEY prefix/user.reg
+          shasum -a 256 prefix/drive_c/windows/system32/d3d11.dll | grep fda8cfe70c4ed28f22cc2b63d1e66e31489149e15ec75a205c1d05d1e857d08a
